@@ -1,5 +1,6 @@
 package com.forexhunt
 
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -31,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +40,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import coil.compose.AsyncImage
 
 class MainActivity : ComponentActivity() {
@@ -50,9 +55,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun ForexHuntApp() {
     val selectedImage = remember { mutableStateOf<Uri?>(null) }
+    val inspectionText = remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     val imagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
-    ) { uri -> selectedImage.value = uri }
+    ) { uri -> selectedImage.value = uri; inspectionText.value = null }
 
     MaterialTheme {
         Surface(
@@ -138,8 +145,38 @@ private fun ForexHuntApp() {
                             Text(if (selectedImage.value == null) "انتخاب تصویر نمودار" else "تغییر تصویر")
                         }
                         if (selectedImage.value != null) {
+                            Button(
+                                onClick = {
+                                    val uri = selectedImage.value
+                                    if (uri != null) {
+                                        inspectionText.value = "در حال بررسی تصویر..."
+                                        scope.launch {
+                                            val result = withContext(Dispatchers.IO) {
+                                                runCatching {
+                                                    contentResolver.openInputStream(uri)?.use { stream ->
+                                                        BitmapFactory.decodeStream(stream)
+                                                    }?.let(ChartImageAnalyzer::inspect)
+                                                }.getOrNull()
+                                            }
+                                            inspectionText.value = if (result == null) {
+                                                "خواندن تصویر ناموفق بود. یک تصویر واضح‌تر انتخاب کن."
+                                            } else {
+                                                "ابعاد تصویر: ${result.width} × ${result.height} پیکسل\n" +
+                                                    "ستون‌های رنگی احتمالی: ${result.candidateColumns}\n" +
+                                                    "تراکم پیکسل‌های رنگی: ${result.coloredPixelRatio}%\n" +
+                                                    "این فقط بررسی اولیه رنگ پیکسل‌هاست؛ تشخیص کندل و قیمت هنوز انجام نشده."
+                                            }
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("بررسی اولیه تصویر (آفلاین)") }
+                            inspectionText.value?.let { message ->
+                                Spacer(Modifier.height(8.dp))
+                                Text(message, color = Color(0xFF9EDCF4), style = MaterialTheme.typography.bodySmall)
+                            }
                             OutlinedButton(
-                                onClick = { selectedImage.value = null },
+                                onClick = { selectedImage.value = null; inspectionText.value = null },
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text("حذف تصویر") }
                         }
