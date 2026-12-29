@@ -31,6 +31,8 @@ Import chart screenshots from MetaTrader 4/5 or TradingView and produce an educa
 - Import a chart screenshot from the device.
 - Offline heuristics estimate the active image region and find red/green candle-like candidates.
 - A first-pass educational structure engine flags possible local swing highs/lows and counts rough horizontal clusters.
+- The selected screenshot is shown with a visual overlay: approximate chart-area boundary and candidate pivot markers.
+- Large screenshots are downscaled on-device before pixel analysis to reduce memory use; gallery URI read permission is retained when supported.
 - Results are image coordinates only; the engine does not read OHLC values, calibrate the price axis, or infer market prices.
 - The detector is experimental and may mistake indicators, grid decorations, or other colored objects for candles.
 
@@ -44,6 +46,6 @@ A GitHub Actions workflow builds a debug APK on pushes to `main` and stores it a
 - [ ] Manual crop and chart-area adjustment
 - [ ] Candle body/wick and price-axis extraction
 - [x] First-pass educational swing-point observations (image coordinates only)
-- [ ] Visual overlay and manual correction of detected points
+- [x] Visual overlay of detected points (manual correction remains pending)
 - [ ] Educational market-structure annotations
-- [ ] Offline test images, automated tests, and accuracy checks
+- [x] Initial automated unit tests for swing-point rules\n- [ ] Offline reference-image dataset and accuracy benchmarking
