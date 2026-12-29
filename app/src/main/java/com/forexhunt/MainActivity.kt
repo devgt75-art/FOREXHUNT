@@ -161,7 +161,10 @@ private fun ForexHuntApp() {
                                                             val imageStats = ChartImageAnalyzer.inspect(bitmap)
                                                             val detectedRegion = ChartRegionDetector.detect(bitmap)
                                                             val candleMarks = CandleCandidateDetector.detect(bitmap, detectedRegion)
-                                                            Triple(imageStats, detectedRegion, candleMarks.size)
+                                                            val chartWidth = detectedRegion?.width ?: bitmap.width
+                                                            val chartHeight = detectedRegion?.height ?: bitmap.height
+                                                            val study = ChartStudyEngine.analyze(candleMarks, chartWidth, chartHeight)
+                                                            Triple(imageStats, detectedRegion, Pair(candleMarks.size, study))
                                                         } finally {
                                                             bitmap.recycle()
                                                         }
@@ -171,15 +174,25 @@ private fun ForexHuntApp() {
                                             inspectionText.value = if (inspection == null) {
                                                 "خواندن تصویر ناموفق بود. یک تصویر واضح‌تر انتخاب کن."
                                             } else {
-                                                val (stats, region, candidateCount) = inspection
+                                                val (stats, region, detected) = inspection
+                                                val (candidateCount, study) = detected
+                                                val pivotText = if (study.observations.isEmpty()) {
+                                                    "نقطه چرخش قابل اتکایی پیدا نشد؛ تصویر یا تشخیص کندل‌ها نیاز به اصلاح دارد.\n"
+                                                } else {
+                                                    "مشاهدات ساختاری احتمالی:\n" + study.observations.joinToString("\n") {
+                                                        "• ${it.kind} در مختصات تصویر (x=${it.x}, y=${it.y})"
+                                                    } + "\n"
+                                                }
                                                 "ابعاد تصویر: ${stats.width} × ${stats.height} پیکسل\n" +
                                                     "ستون‌های رنگی احتمالی: ${stats.candidateColumns}\n" +
                                                     "تراکم پیکسل‌های رنگی: ${stats.coloredPixelRatio}%\n" +
                                                     (region?.let {
                                                         "محدوده فعال تقریبی: چپ ${it.left}، بالا ${it.top}، راست ${it.right}، پایین ${it.bottom}\n"
                                                     } ?: "محدوده نمودار به‌طور مطمئن پیدا نشد.\n") +
-                                                    "نشانه‌های باریک قرمز/سبز احتمالی: $candidateCount\n" +
-                                                    "این‌ها فقط نامزدهای تصویری هستند؛ ممکن است خطوط یا اندیکاتورها هم باشند."
+                                                    "نامزدهای کندل‌مانند: $candidateCount\n" +
+                                                    "خوشه‌های سقف/کف تصویری احتمالی: ${study.possibleUpperZones}/${study.possibleLowerZones}\n" +
+                                                    pivotText +
+                                                    "مختصات تصویری‌اند، نه قیمت؛ این تحلیل آزمایشی است و باید دستی بازبینی شود."
                                             }
                                         }
                                     }
