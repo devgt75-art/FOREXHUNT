@@ -151,34 +151,29 @@ private fun ForexHuntApp() {
                                     if (uri != null) {
                                         inspectionText.value = "در حال بررسی تصویر..."
                                         scope.launch {
-                                            val result = withContext(Dispatchers.IO) {
+                                            val inspection = withContext(Dispatchers.IO) {
                                                 runCatching {
                                                     contentResolver.openInputStream(uri)?.use { stream ->
                                                         BitmapFactory.decodeStream(stream)
-                                                    }?.let(ChartImageAnalyzer::inspect)
+                                                    }?.let { bitmap ->
+                                                        val imageStats = ChartImageAnalyzer.inspect(bitmap)
+                                                        val detectedRegion = ChartRegionDetector.detect(bitmap)
+                                                        val candleMarks = CandleCandidateDetector.detect(bitmap, detectedRegion)
+                                                        Triple(imageStats, detectedRegion, candleMarks.size)
+                                                    }
                                                 }.getOrNull()
                                             }
-                                            inspectionText.value = if (result == null) {
+                                            inspectionText.value = if (inspection == null) {
                                                 "خواندن تصویر ناموفق بود. یک تصویر واضح‌تر انتخاب کن."
                                             } else {
-                                                val detail = withContext(Dispatchers.IO) {
-                                                    runCatching {
-                                                        contentResolver.openInputStream(uri)?.use { stream ->
-                                                            BitmapFactory.decodeStream(stream)
-                                                        }?.let { bitmap ->
-                                                            val detectedRegion = ChartRegionDetector.detect(bitmap)
-                                                            val candleMarks = CandleCandidateDetector.detect(bitmap, detectedRegion)
-                                                            Triple(detectedRegion, candleMarks.size, bitmap.width to bitmap.height)
-                                                        }
-                                                    }.getOrNull()
-                                                }
-                                                "ابعاد تصویر: ${result.width} × ${result.height} پیکسل\n" +
-                                                    "ستون‌های رنگی احتمالی: ${result.candidateColumns}\n" +
-                                                    "تراکم پیکسل‌های رنگی: ${result.coloredPixelRatio}%\n" +
-                                                    (detail?.first?.let {
+                                                val (stats, region, candidateCount) = inspection
+                                                "ابعاد تصویر: ${stats.width} × ${stats.height} پیکسل\n" +
+                                                    "ستون‌های رنگی احتمالی: ${stats.candidateColumns}\n" +
+                                                    "تراکم پیکسل‌های رنگی: ${stats.coloredPixelRatio}%\n" +
+                                                    (region?.let {
                                                         "محدوده فعال تقریبی: چپ ${it.left}، بالا ${it.top}، راست ${it.right}، پایین ${it.bottom}\n"
                                                     } ?: "محدوده نمودار به‌طور مطمئن پیدا نشد.\n") +
-                                                    "نشانه‌های باریک قرمز/سبز احتمالی: ${detail?.second ?: 0}\n" +
+                                                    "نشانه‌های باریک قرمز/سبز احتمالی: $candidateCount\n" +
                                                     "این‌ها فقط نامزدهای تصویری هستند؛ ممکن است خطوط یا اندیکاتورها هم باشند."
                                             }
                                         }
