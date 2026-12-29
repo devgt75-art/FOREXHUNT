@@ -1,0 +1,173 @@
+package com.forexhunt
+
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.ImageSearch
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { ForexHuntApp() }
+    }
+}
+
+@Composable
+private fun ForexHuntApp() {
+    val selectedImage = remember { mutableStateOf<Uri?>(null) }
+    val imagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri -> selectedImage.value = uri }
+
+    MaterialTheme {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Color(0xFF080D16)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(Modifier.height(30.dp))
+                Text(
+                    text = "FOREXHUNT",
+                    color = Color(0xFF63D8FF),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    text = "Price Action Chart Study",
+                    color = Color(0xFF9BAFC4),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(Modifier.height(30.dp))
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF111C2B))
+                ) {
+                    Column(Modifier.padding(18.dp)) {
+                        Text(
+                            text = "تصویر نمودار را انتخاب کن",
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "از TradingView یا MetaTrader اسکرین‌شات بگیر و از گالری وارد کن.",
+                            color = Color(0xFFB5C4D4),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(Modifier.height(18.dp))
+
+                        if (selectedImage.value == null) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().height(220.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color(0xFF0A1421)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    androidx.compose.material3.Icon(
+                                        imageVector = Icons.Default.ImageSearch,
+                                        contentDescription = null,
+                                        tint = Color(0xFF63D8FF),
+                                        modifier = Modifier.size(48.dp)
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                    Text("هنوز تصویری انتخاب نشده", color = Color(0xFF8FA5BB))
+                                }
+                            }
+                        } else {
+                            AsyncImage(
+                                model = selectedImage.value,
+                                contentDescription = "Selected chart screenshot",
+                                modifier = Modifier.fillMaxWidth().height(260.dp)
+                                    .clip(RoundedCornerShape(14.dp)),
+                                contentScale = ContentScale.Fit
+                            )
+                        }
+
+                        Spacer(Modifier.height(16.dp))
+                        Button(
+                            onClick = { imagePicker.launch(arrayOf("image/*")) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            androidx.compose.material3.Icon(
+                                Icons.Default.AddPhotoAlternate,
+                                contentDescription = null
+                            )
+                            Spacer(Modifier.size(8.dp))
+                            Text(if (selectedImage.value == null) "انتخاب تصویر نمودار" else "تغییر تصویر")
+                        }
+                        if (selectedImage.value != null) {
+                            OutlinedButton(
+                                onClick = { selectedImage.value = null },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("حذف تصویر") }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(20.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101A27))
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("مرحله بعد", color = Color.White, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "تشخیص محدوده نمودار، کندل‌ها و ساختار بازار به‌صورت آفلاین؛ فعلاً در حال توسعه.",
+                            color = Color(0xFF9FB0C2),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "ابزار آموزشی و شبیه‌سازی — بدون اتصال به بروکر یا اجرای سفارش",
+                    color = Color(0xFF71869B),
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+        }
+    }
+}
