@@ -161,10 +161,20 @@ private fun ForexHuntApp() {
                                             inspectionText.value = if (result == null) {
                                                 "خواندن تصویر ناموفق بود. یک تصویر واضح‌تر انتخاب کن."
                                             } else {
+                                                val region = withContext(Dispatchers.IO) {
+                                                    runCatching {
+                                                        contentResolver.openInputStream(uri)?.use { stream ->
+                                                            BitmapFactory.decodeStream(stream)
+                                                        }?.let(ChartRegionDetector::detect)
+                                                    }.getOrNull()
+                                                }
                                                 "ابعاد تصویر: ${result.width} × ${result.height} پیکسل\n" +
                                                     "ستون‌های رنگی احتمالی: ${result.candidateColumns}\n" +
                                                     "تراکم پیکسل‌های رنگی: ${result.coloredPixelRatio}%\n" +
-                                                    "این فقط بررسی اولیه رنگ پیکسل‌هاست؛ تشخیص کندل و قیمت هنوز انجام نشده."
+                                                    (region?.let {
+                                                        "محدوده فعال تقریبی: چپ ${it.left}، بالا ${it.top}، راست ${it.right}، پایین ${it.bottom}\n"
+                                                    } ?: "محدوده نمودار به‌طور مطمئن پیدا نشد.\n") +
+                                                    "این تخمین تصویری است؛ هنوز کندل‌ها و قیمت‌ها تشخیص داده نشده‌اند."
                                             }
                                         }
                                     }
