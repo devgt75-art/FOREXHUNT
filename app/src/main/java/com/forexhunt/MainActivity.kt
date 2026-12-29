@@ -298,7 +298,7 @@ private fun analyzeImage(
 ): ChartAnalysisResult {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     resolver.openInputStream(contextUri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        ?: error("Unable to read image bounds")
+        ?: Unit
     require(bounds.outWidth > 0 && bounds.outHeight > 0) { "Invalid image" }
 
     val sample = max(1, max(bounds.outWidth, bounds.outHeight) / 1400)
