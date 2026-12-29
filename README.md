@@ -29,8 +29,10 @@ Import chart screenshots from MetaTrader 4/5 or TradingView and produce an educa
 ## Current prototype
 - Android/Kotlin + Jetpack Compose interface.
 - Import a chart screenshot from the device.
-- Offline heuristics estimate the active image region and count red/green candle-like marks.
-- The current detector is experimental and may also count indicators or chart decorations. It does not read candle OHLC values or infer actual prices.
+- Offline heuristics estimate the active image region and find red/green candle-like candidates.
+- A first-pass educational structure engine flags possible local swing highs/lows and counts rough horizontal clusters.
+- Results are image coordinates only; the engine does not read OHLC values, calibrate the price axis, or infer market prices.
+- The detector is experimental and may mistake indicators, grid decorations, or other colored objects for candles.
 
 ## Build
 A GitHub Actions workflow builds a debug APK on pushes to `main` and stores it as the `FOREXHUNT-debug-apk` workflow artifact. The APK is not attached to the repository itself.
@@ -41,5 +43,7 @@ A GitHub Actions workflow builds a debug APK on pushes to `main` and stores it a
 - [x] First-pass colored candle-like mark candidates
 - [ ] Manual crop and chart-area adjustment
 - [ ] Candle body/wick and price-axis extraction
+- [x] First-pass educational swing-point observations (image coordinates only)
+- [ ] Visual overlay and manual correction of detected points
 - [ ] Educational market-structure annotations
 - [ ] Offline test images, automated tests, and accuracy checks
