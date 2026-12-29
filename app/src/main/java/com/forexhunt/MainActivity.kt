@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -54,6 +55,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun ForexHuntApp() {
+    val context = LocalContext.current
     val selectedImage = remember { mutableStateOf<Uri?>(null) }
     val inspectionText = remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -153,13 +155,16 @@ private fun ForexHuntApp() {
                                         scope.launch {
                                             val inspection = withContext(Dispatchers.IO) {
                                                 runCatching {
-                                                    contentResolver.openInputStream(uri)?.use { stream ->
-                                                        BitmapFactory.decodeStream(stream)
-                                                    }?.let { bitmap ->
-                                                        val imageStats = ChartImageAnalyzer.inspect(bitmap)
-                                                        val detectedRegion = ChartRegionDetector.detect(bitmap)
-                                                        val candleMarks = CandleCandidateDetector.detect(bitmap, detectedRegion)
-                                                        Triple(imageStats, detectedRegion, candleMarks.size)
+                                                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                                                        val bitmap = BitmapFactory.decodeStream(stream) ?: return@use null
+                                                        try {
+                                                            val imageStats = ChartImageAnalyzer.inspect(bitmap)
+                                                            val detectedRegion = ChartRegionDetector.detect(bitmap)
+                                                            val candleMarks = CandleCandidateDetector.detect(bitmap, detectedRegion)
+                                                            Triple(imageStats, detectedRegion, candleMarks.size)
+                                                        } finally {
+                                                            bitmap.recycle()
+                                                        }
                                                     }
                                                 }.getOrNull()
                                             }
