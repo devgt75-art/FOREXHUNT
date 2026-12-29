@@ -26,10 +26,20 @@ Import chart screenshots from MetaTrader 4/5 or TradingView and produce an educa
 - Rule-based Price Action analysis first; no RSI, MACD, or other indicators.
 - Keep image parsing separate from market-structure rules so each part can be tested independently.
 
+## Current prototype
+- Android/Kotlin + Jetpack Compose interface.
+- Import a chart screenshot from the device.
+- Offline heuristics estimate the active image region and count red/green candle-like marks.
+- The current detector is experimental and may also count indicators or chart decorations. It does not read candle OHLC values or infer actual prices.
+
+## Build
+A GitHub Actions workflow builds a debug APK on pushes to `main` and stores it as the `FOREXHUNT-debug-apk` workflow artifact. The APK is not attached to the repository itself.
+
 ## Development milestones
-- [ ] Android project scaffold and image import
-- [ ] Chart-area detection and crop/zoom tools
-- [ ] Candle and price-axis extraction
-- [ ] Price Action structure detection
-- [ ] Educational scenario and chart annotations
-- [ ] Offline test images and accuracy checks
+- [x] Android project scaffold and image import
+- [x] First-pass chart-area estimation
+- [x] First-pass colored candle-like mark candidates
+- [ ] Manual crop and chart-area adjustment
+- [ ] Candle body/wick and price-axis extraction
+- [ ] Educational market-structure annotations
+- [ ] Offline test images, automated tests, and accuracy checks
