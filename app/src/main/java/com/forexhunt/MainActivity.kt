@@ -161,20 +161,25 @@ private fun ForexHuntApp() {
                                             inspectionText.value = if (result == null) {
                                                 "خواندن تصویر ناموفق بود. یک تصویر واضح‌تر انتخاب کن."
                                             } else {
-                                                val region = withContext(Dispatchers.IO) {
+                                                val detail = withContext(Dispatchers.IO) {
                                                     runCatching {
                                                         contentResolver.openInputStream(uri)?.use { stream ->
                                                             BitmapFactory.decodeStream(stream)
-                                                        }?.let(ChartRegionDetector::detect)
+                                                        }?.let { bitmap ->
+                                                            val detectedRegion = ChartRegionDetector.detect(bitmap)
+                                                            val candleMarks = CandleCandidateDetector.detect(bitmap, detectedRegion)
+                                                            Triple(detectedRegion, candleMarks.size, bitmap.width to bitmap.height)
+                                                        }
                                                     }.getOrNull()
                                                 }
                                                 "ابعاد تصویر: ${result.width} × ${result.height} پیکسل\n" +
                                                     "ستون‌های رنگی احتمالی: ${result.candidateColumns}\n" +
                                                     "تراکم پیکسل‌های رنگی: ${result.coloredPixelRatio}%\n" +
-                                                    (region?.let {
+                                                    (detail?.first?.let {
                                                         "محدوده فعال تقریبی: چپ ${it.left}، بالا ${it.top}، راست ${it.right}، پایین ${it.bottom}\n"
                                                     } ?: "محدوده نمودار به‌طور مطمئن پیدا نشد.\n") +
-                                                    "این تخمین تصویری است؛ هنوز کندل‌ها و قیمت‌ها تشخیص داده نشده‌اند."
+                                                    "نشانه‌های باریک قرمز/سبز احتمالی: ${detail?.second ?: 0}\n" +
+                                                    "این‌ها فقط نامزدهای تصویری هستند؛ ممکن است خطوط یا اندیکاتورها هم باشند."
                                             }
                                         }
                                     }
